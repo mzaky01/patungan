@@ -400,6 +400,186 @@ button {
   color: #fff;
 }
 
+/* Scan struk */
+
+.scan-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.scan-btn:hover {
+  background: var(--paper);
+}
+
+.scan-btn:focus-within {
+  outline: 3px solid var(--tomato);
+  outline-offset: 2px;
+}
+
+.scan-btn__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--tomato);
+  color: #fff;
+}
+
+.scan-btn strong {
+  display: block;
+}
+
+.scan-btn small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.scan-panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.scan-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scan-panel__title {
+  font-weight: 700;
+}
+
+.scan-photo summary {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.scan-photo img {
+  display: block;
+  max-width: min(320px, 70vw);
+  max-height: 420px;
+  margin-top: 8px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.scan-photo[open] {
+  grid-column: 1 / -1;
+}
+
+.progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tomato);
+  transition: width 0.3s;
+}
+
+.note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.875rem;
+}
+
+.note--ok {
+  background: color-mix(in srgb, var(--wa) 12%, #fff);
+  color: #17623c;
+}
+
+.note--warn {
+  background: color-mix(in srgb, #c4831a 14%, #fff);
+  color: #7a4f0c;
+}
+
+.scan-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scan-row {
+  display: grid;
+  grid-template-columns: auto 1fr 64px;
+  align-items: center;
+  gap: 8px;
+}
+
+.scan-row input[type='checkbox'],
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+
+.scan-row__price {
+  grid-column: 2 / -1;
+}
+
+.scan-row .input {
+  min-height: 40px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.scan-row--off .scan-row__price .input {
+  border-color: #d99a2b;
+  background: #fff8ea;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.9375rem;
+}
+
+.grow {
+  flex: 1;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
 /* Biaya */
 
 .presets {
@@ -627,6 +807,14 @@ button {
 }
 
 @media (min-width: 560px) {
+  .scan-row {
+    grid-template-columns: auto 1fr 64px 150px;
+  }
+
+  .scan-row__price {
+    grid-column: auto;
+  }
+
   .item-form {
     grid-template-columns: 1fr 150px 80px;
     align-items: end;

@@ -9,6 +9,12 @@ interface Props {
 const SERVICE_PRESETS = [0, 5, 10];
 const TAX_PRESETS = [0, 10, 11];
 
+const withCurrent = (presets: number[], current: number) =>
+  presets.some((p) => Math.abs(p - current) < 0.001) ? presets : [...presets, current];
+
+const label = (pct: number) =>
+  pct === 0 ? 'Tidak ada' : `${pct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+
 export function Charges({ charges, onChange }: Props) {
   const set = <K extends keyof ChargesValue>(key: K, value: ChargesValue[K]) =>
     onChange({ ...charges, [key]: value });
@@ -22,30 +28,30 @@ export function Charges({ charges, onChange }: Props) {
 
       <fieldset className="presets">
         <legend>Servis</legend>
-        {SERVICE_PRESETS.map((pct) => (
+        {withCurrent(SERVICE_PRESETS, charges.servicePct).map((pct) => (
           <button
             key={pct}
             type="button"
             className="preset"
-            aria-pressed={charges.servicePct === pct}
+            aria-pressed={Math.abs(charges.servicePct - pct) < 0.001}
             onClick={() => set('servicePct', pct)}
           >
-            {pct === 0 ? 'Tidak ada' : `${pct}%`}
+            {label(pct)}
           </button>
         ))}
       </fieldset>
 
       <fieldset className="presets">
         <legend>Pajak</legend>
-        {TAX_PRESETS.map((pct) => (
+        {withCurrent(TAX_PRESETS, charges.taxPct).map((pct) => (
           <button
             key={pct}
             type="button"
             className="preset"
-            aria-pressed={charges.taxPct === pct}
+            aria-pressed={Math.abs(charges.taxPct - pct) < 0.001}
             onClick={() => set('taxPct', pct)}
           >
-            {pct === 0 ? 'Tidak ada' : `${pct}%`}
+            {label(pct)}
           </button>
         ))}
       </fieldset>

@@ -85,6 +85,13 @@ export default function App() {
             onRemove={(id) => update({ items: bill.items.filter((item) => item.id !== id) })}
             onToggleSharer={toggleSharer}
             onShareAll={(id) => updateItem(id, (item) => ({ ...item, sharedBy: [] }))}
+            onScan={(scanned, charges) =>
+              setBill((b) => ({
+                ...b,
+                items: [...b.items, ...scanned.map((item) => ({ ...item, id: newId(), sharedBy: [] }))],
+                charges: { ...b.charges, ...charges },
+              }))
+            }
           />
           <Charges charges={bill.charges} onChange={(charges) => update({ charges })} />
         </div>

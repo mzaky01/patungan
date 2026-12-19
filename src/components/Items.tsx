@@ -2,7 +2,9 @@ import { useState, type CSSProperties, type FormEvent } from 'react';
 import { personColor } from '../lib/colors';
 import { formatRupiah } from '../lib/format';
 import type { Item, Person } from '../lib/split';
+import type { ReceiptCharges, ScannedItem } from '../lib/receipt';
 import { MoneyInput } from './MoneyInput';
+import { ReceiptScan } from './ReceiptScan';
 
 interface Props {
   items: Item[];
@@ -11,9 +13,10 @@ interface Props {
   onRemove: (id: string) => void;
   onToggleSharer: (itemId: string, personId: string) => void;
   onShareAll: (itemId: string) => void;
+  onScan: (items: ScannedItem[], charges: ReceiptCharges) => void;
 }
 
-export function Items({ items, people, onAdd, onRemove, onToggleSharer, onShareAll }: Props) {
+export function Items({ items, people, onAdd, onRemove, onToggleSharer, onShareAll, onScan }: Props) {
   const [name, setName] = useState('');
   const [price, setPrice] = useState(0);
   const [qty, setQty] = useState(1);
@@ -33,6 +36,12 @@ export function Items({ items, people, onAdd, onRemove, onToggleSharer, onShareA
         <span className="step">2</span>
         <h2 id="items-title">Pesan apa saja?</h2>
       </header>
+
+      <ReceiptScan onApply={onScan} />
+
+      <p className="divider">
+        <span>atau isi manual</span>
+      </p>
 
       <form className="item-form" onSubmit={submit}>
         <div className="field item-form__name">
@@ -73,7 +82,7 @@ export function Items({ items, people, onAdd, onRemove, onToggleSharer, onShareA
       </form>
 
       {items.length === 0 ? (
-        <p className="hint">Lihat struknya, lalu masukkan menu satu per satu.</p>
+        <p className="hint">Belum ada menu.</p>
       ) : (
         <ul className="items">
           {items.map((item) => {
