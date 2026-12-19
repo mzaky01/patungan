@@ -2,6 +2,8 @@
 
 Web kecil untuk membagi tagihan makan bareng. Masukkan siapa yang ikut dan apa yang dipesan, lalu Patungan menghitung bagian tiap orang, termasuk servis, pajak, diskon, dan ongkir. Hasilnya bisa langsung dikirim ke grup WhatsApp.
 
+Coba langsung: **https://mzaky01.github.io/patungan/**
+
 ![Tampilan Patungan](docs/tampilan.webp)
 
 ## Fitur
