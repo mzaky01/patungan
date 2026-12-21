@@ -1,16 +1,18 @@
 {
   "name": "patungan",
   "private": true,
-  "version": "1.0.0",
-  "description": "Bagi tagihan makan bareng per orang, lengkap dengan pajak dan servis.",
+  "version": "2.0.0",
+  "description": "Tagih patungan dan iuran lewat satu link WhatsApp: tiap orang lihat bagiannya, bayar ke rekening atau QRIS, dan tandai sudah transfer.",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "wrangler dev --var STATIC_BASE:http://localhost:4173",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "format": "prettier --write ."
+    "typecheck": "tsc --noEmit && tsc -p worker/tsconfig.json --noEmit",
+    "format": "prettier --write .",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
@@ -20,14 +22,14 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
-    "@tesseract.js-data/eng": "^1.0.0",
-    "@tesseract.js-data/ind": "^1.0.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "vite": "^8.4.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.1"
   }
 }

@@ -1,10 +1,12 @@
-export interface ScannedItem {
+import type { Charges, ScannedReceipt } from '../shared/model';
+
+interface ScannedItem {
   name: string;
   qty: number;
   price: number;
 }
 
-export interface ScannedReceipt {
+export interface ParsedText {
   items: ScannedItem[];
   subtotal?: number;
   service?: number;
@@ -71,8 +73,8 @@ const cleanName = (text: string): string =>
 
 const hasLetters = (text: string) => (text.match(/\p{L}/gu) ?? []).length >= 2;
 
-export function parseReceipt(text: string): ScannedReceipt {
-  const result: ScannedReceipt = { items: [] };
+export function parseReceipt(text: string): ParsedText {
+  const result: ParsedText = { items: [] };
   let pendingName = '';
 
   for (const rawLine of text.split(/\r?\n/)) {
@@ -122,26 +124,51 @@ export function parseReceipt(text: string): ScannedReceipt {
   return result;
 }
 
-export const itemsTotal = (items: ScannedItem[]) => items.reduce((sum, i) => sum + i.price * i.qty, 0);
+/** Mengubah hasil pengurai teks (pembaca di HP) ke bentuk yang sama dengan hasil AI. */
+export const fromParsed = (p: ParsedText): ScannedReceipt => ({
+  items: p.items.map((i) => ({ name: i.name, qty: i.qty, lineTotal: i.price * i.qty })),
+  subtotal: p.subtotal ?? null,
+  service: p.service ?? null,
+  tax: p.tax ?? null,
+  discount: p.discount ?? null,
+  delivery: p.delivery ?? null,
+  rounding: null,
+  total: p.total ?? null,
+});
 
-export interface ReceiptCharges {
-  servicePct?: number;
-  taxPct?: number;
-  discount?: number;
-  delivery?: number;
+export const scanItemsTotal = (items: ScannedReceipt['items']) =>
+  items.reduce((sum, i) => sum + i.lineTotal, 0);
+
+/** Biaya tambahan dari struk. Pembulatan kasir ikut dihitung supaya total sama dengan struk. */
+export function chargesFromScan(scan: ScannedReceipt): Charges {
+  const rounding = scan.rounding ?? 0;
+  return {
+    service: (scan.service ?? 0) + Math.max(0, rounding),
+    tax: scan.tax ?? 0,
+    discount: (scan.discount ?? 0) + Math.max(0, -rounding),
+    delivery: scan.delivery ?? 0,
+  };
 }
 
-/** Mengubah nominal servis dan pajak di struk menjadi persen dari harga menu. */
-export function chargesFromReceipt(
-  receipt: ScannedReceipt,
-  base = itemsTotal(receipt.items),
-): ReceiptCharges {
-  const charges: ReceiptCharges = {};
-  if (base <= 0) return charges;
-  const service = receipt.service ?? 0;
-  if (service > 0) charges.servicePct = (service / base) * 100;
-  if (receipt.tax) charges.taxPct = (receipt.tax / (base + service)) * 100;
-  if (receipt.discount) charges.discount = receipt.discount;
-  if (receipt.delivery) charges.delivery = receipt.delivery;
-  return charges;
+export interface ReceiptCheck {
+  itemsSum: number;
+  /** null bila struk tidak mencetak subtotal. */
+  subtotalOk: boolean | null;
+  computedTotal: number;
+  totalOk: boolean | null;
+}
+
+const TOLERANCE = 100;
+
+/** Mencocokkan hasil bacaan dengan subtotal dan total yang tercetak di struk. */
+export function checkReceipt(items: ScannedReceipt['items'], scan: ScannedReceipt): ReceiptCheck {
+  const itemsSum = scanItemsTotal(items);
+  const c = chargesFromScan(scan);
+  const computedTotal = itemsSum + c.service + c.tax - c.discount + c.delivery;
+  return {
+    itemsSum,
+    subtotalOk: scan.subtotal === null ? null : Math.abs(scan.subtotal - itemsSum) <= TOLERANCE,
+    computedTotal,
+    totalOk: scan.total === null ? null : Math.abs(scan.total - computedTotal) <= TOLERANCE,
+  };
 }

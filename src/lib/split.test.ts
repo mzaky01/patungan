@@ -1,91 +1,173 @@
 import { describe, expect, it } from 'vitest';
-import { roundPreservingSum, splitBill, type Charges, type Item, type Person } from './split';
+import type { Bill, Member } from '../shared/model';
+import { amountsDue, progressOf, roundPreservingSum, splitBill } from './split';
 
-const people: Person[] = [
-  { id: 'a', name: 'Andi' },
-  { id: 'b', name: 'Bela' },
-  { id: 'c', name: 'Caca' },
-];
-
-const noCharges: Charges = { servicePct: 0, taxPct: 0, discount: 0, delivery: 0 };
-
-const item = (id: string, price: number, sharedBy: string[] = [], qty = 1): Item => ({
+const member = (id: string, patch: Partial<Member> = {}): Member => ({
   id,
   name: id,
-  price,
-  qty,
-  sharedBy,
+  isPayee: false,
+  claimed: false,
+  picked: true,
+  picks: [],
+  status: 'belum',
+  method: null,
+  claimedPaidAt: null,
+  confirmedAt: null,
+  proof: null,
+  note: null,
+  ...patch,
 });
 
-const totalsOf = (result: ReturnType<typeof splitBill>) =>
-  Object.fromEntries(result.shares.map((s) => [s.person.id, s.total]));
+const bill = (patch: Partial<Bill> = {}): Bill => ({
+  id: 'abcdefghij',
+  kind: 'patungan',
+  title: 'Makan',
+  note: '',
+  createdAt: '',
+  updatedAt: '',
+  payee: { name: 'Zaky', bank: 'BRI', number: '1', holder: 'Zaky', hasQris: false },
+  items: [
+    { id: 'mie', name: 'Mie Aceh', price: 30000, qty: 1 },
+    { id: 'teh', name: 'Es Teh', price: 5000, qty: 3 },
+  ],
+  charges: { service: 0, tax: 0, discount: 0, delivery: 0 },
+  options: { mode: 'menu', roundTo: 0, treated: [] },
+  amount: 0,
+  dueDate: null,
+  members: [
+    member('zaky', { isPayee: true, status: 'lunas', picks: [{ itemId: 'teh', qty: 1 }] }),
+    member('rina', {
+      picks: [
+        { itemId: 'mie', qty: 1 },
+        { itemId: 'teh', qty: 1 },
+      ],
+    }),
+    member('budi', { picks: [{ itemId: 'teh', qty: 1 }] }),
+  ],
+  ...patch,
+});
+
+const totals = (b: Bill) => Object.fromEntries(splitBill(b).shares.map((s) => [s.member.id, s.total]));
+const dues = (b: Bill) => Object.fromEntries(splitBill(b).shares.map((s) => [s.member.id, s.due]));
 
 describe('roundPreservingSum', () => {
-  it('keeps the rounded parts equal to the target', () => {
-    expect(roundPreservingSum([3333.33, 3333.33, 3333.34], 10000)).toEqual([3333, 3333, 3334]);
-    expect(roundPreservingSum([1.5, 1.5], 3)).toEqual([2, 1]);
+  it('keeps the sum equal to the target', () => {
+    const r = roundPreservingSum([10.4, 10.3, 10.3], 31);
+    expect(r.reduce((a, b) => a + b)).toBe(31);
+    expect(r).toEqual([11, 10, 10]);
+  });
+
+  it('can also round down when the parts overshoot', () => {
+    expect(roundPreservingSum([10.6, 10.6], 21)).toEqual([11, 10]);
   });
 });
 
-describe('splitBill', () => {
-  it('charges each person for their own items', () => {
-    const result = splitBill(people, [item('nasi', 20000, ['a']), item('mie', 25000, ['b'])], noCharges);
-    expect(totalsOf(result)).toEqual({ a: 20000, b: 25000, c: 0 });
+describe('splitBill per menu', () => {
+  it('charges each person for what they picked', () => {
+    expect(totals(bill())).toEqual({ zaky: 5000, rina: 35000, budi: 5000 });
   });
 
-  it('splits an unassigned item across everyone', () => {
-    const result = splitBill(people, [item('pizza', 100000)], noCharges);
-    expect(result.shares.map((s) => s.total)).toEqual([33334, 33333, 33333]);
-    expect(result.shares.reduce((sum, s) => sum + s.total, 0)).toBe(100000);
+  it('the payee never owes themselves money', () => {
+    expect(dues(bill())).toEqual({ zaky: 0, rina: 35000, budi: 5000 });
   });
 
-  it('multiplies price by quantity', () => {
-    const result = splitBill(people, [item('teh', 5000, ['c'], 3)], noCharges);
-    expect(totalsOf(result).c).toBe(15000);
+  it('splits a single item between everyone who picked it', () => {
+    const b = bill();
+    b.members[2].picks = [
+      { itemId: 'mie', qty: 1 },
+      { itemId: 'teh', qty: 1 },
+    ];
+    expect(totals(b)).toEqual({ zaky: 5000, rina: 20000, budi: 20000 });
   });
 
-  it('applies tax on top of service charge', () => {
-    const result = splitBill(people, [item('menu', 100000, ['a'])], {
-      ...noCharges,
-      servicePct: 5,
-      taxPct: 10,
+  it('leaves unpicked portions with the payee and lists them', () => {
+    const b = bill();
+    b.members[2].picks = [];
+    const r = splitBill(b);
+    expect(r.unassigned).toEqual([{ itemId: 'teh', name: 'Es Teh', qty: 1, amount: 5000 }]);
+    expect(totals(b)).toEqual({ zaky: 10000, rina: 35000, budi: 0 });
+  });
+
+  it('spreads service, tax and discount by order size, and keeps the receipt total', () => {
+    const b = bill({ charges: { service: 2250, tax: 4725, discount: 4500, delivery: 0 } });
+    const r = splitBill(b);
+    expect(r.total).toBe(47475);
+    expect(r.shares.reduce((sum, s) => sum + s.total, 0)).toBe(r.total);
+    expect(totals(b)).toEqual({ zaky: 5275, rina: 36925, budi: 5275 });
+  });
+
+  it('charges delivery only to people who ordered', () => {
+    const b = bill({ charges: { service: 0, tax: 0, discount: 0, delivery: 10000 } });
+    b.members.push(member('dewi'));
+    const t = totals(b);
+    expect(t.dewi).toBe(0);
+    expect(t.zaky + t.rina + t.budi).toBe(55000);
+    expect(Math.abs(t.rina - 38333)).toBeLessThanOrEqual(1);
+    expect(Math.abs(t.budi - 8333)).toBeLessThanOrEqual(1);
+  });
+
+  it('shares a treated person among the others', () => {
+    const b = bill({ options: { mode: 'menu', roundTo: 0, treated: ['rina'] } });
+    const r = splitBill(b);
+    expect(totals(b)).toEqual({ zaky: 22500, rina: 0, budi: 22500 });
+    expect(r.shares.find((s) => s.member.id === 'rina')?.treated).toBe(true);
+  });
+
+  it('rounds dues up and leaves the difference with the payee', () => {
+    const b = bill({ charges: { service: 0, tax: 3333, discount: 0, delivery: 0 } });
+    b.options.roundTo = 1000;
+    const r = splitBill(b);
+    expect(r.shares.map((s) => s.due)).toEqual([0, 38000, 6000]);
+    for (const s of r.shares) if (s.due) expect(s.due % 1000).toBe(0);
+    expect(r.shares.reduce((sum, s) => sum + s.total, 0)).toBe(r.total);
+  });
+
+  it('caps a picked quantity at the quantity on the receipt', () => {
+    const b = bill();
+    b.members[1].picks = [{ itemId: 'teh', qty: 3 }];
+    b.members[2].picks = [{ itemId: 'teh', qty: 3 }];
+    b.members[0].picks = [{ itemId: 'mie', qty: 1 }];
+    expect(totals(b)).toEqual({ zaky: 30000, rina: 7500, budi: 7500 });
+  });
+});
+
+describe('splitBill bagi rata', () => {
+  it('divides the whole total equally', () => {
+    const b = bill({ options: { mode: 'rata', roundTo: 0, treated: [] } });
+    expect(totals(b)).toEqual({ zaky: 15000, rina: 15000, budi: 15000 });
+  });
+
+  it('keeps the total exact when it does not divide evenly', () => {
+    const b = bill({
+      options: { mode: 'rata', roundTo: 0, treated: [] },
+      charges: { service: 1, tax: 0, discount: 0, delivery: 0 },
     });
-    expect(result.service).toBe(5000);
-    expect(result.tax).toBe(10500);
-    expect(result.total).toBe(115500);
-    expect(totalsOf(result).a).toBe(115500);
+    const r = splitBill(b);
+    expect(r.shares.reduce((sum, s) => sum + s.total, 0)).toBe(45001);
   });
+});
 
-  it('spreads discount by share and delivery evenly', () => {
-    const result = splitBill(people, [item('x', 60000, ['a']), item('y', 30000, ['b'])], {
-      ...noCharges,
-      discount: 9000,
-      delivery: 15000,
+describe('payment progress', () => {
+  it('counts only people who owe money', () => {
+    const b = bill();
+    b.members[1].status = 'lunas';
+    b.members[2].status = 'menunggu';
+    expect(progressOf(b)).toEqual({
+      collected: 35000,
+      expected: 40000,
+      paidCount: 1,
+      payingCount: 2,
+      waiting: 1,
     });
-    expect(totalsOf(result)).toEqual({ a: 54000 + 5000, b: 27000 + 5000, c: 5000 });
-    expect(result.total).toBe(96000);
   });
 
-  it('never lets discount push the bill below zero', () => {
-    const result = splitBill(people, [item('x', 10000)], { ...noCharges, discount: 50000 });
-    expect(result.total).toBe(0);
-    expect(result.shares.every((s) => s.total === 0)).toBe(true);
-  });
-
-  it('ignores sharers who were removed', () => {
-    const result = splitBill(people, [item('x', 30000, ['ghost'])], noCharges);
-    expect(result.shares.map((s) => s.total)).toEqual([10000, 10000, 10000]);
-  });
-
-  it('keeps per-person totals equal to the grand total', () => {
-    const result = splitBill(
-      people,
-      [item('a1', 17900, ['a', 'b']), item('b1', 23450, ['b', 'c']), item('c1', 9999)],
-      { servicePct: 5.5, taxPct: 11, discount: 3333, delivery: 7777 },
-    );
-    expect(result.shares.reduce((sum, s) => sum + s.total, 0)).toBe(result.total);
-    for (const share of result.shares) {
-      expect(share.itemsTotal + share.extras).toBe(share.total);
-    }
+  it('uses the fixed amount for iuran', () => {
+    const b = bill({
+      kind: 'iuran',
+      amount: 20000,
+      members: [member('a'), member('b', { status: 'lunas' })],
+    });
+    expect([...amountsDue(b).values()]).toEqual([20000, 20000]);
+    expect(progressOf(b)).toMatchObject({ collected: 20000, expected: 40000, paidCount: 1 });
   });
 });

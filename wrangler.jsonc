@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "patungan",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "ai": { "binding": "AI" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "TAGIHAN", "class_name": "Tagihan" },
+      { "name": "KUOTA", "class_name": "Kuota" },
+    ],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tagihan", "Kuota"] }],
+  "vars": {
+    "STATIC_BASE": "https://raw.githubusercontent.com/mzaky01/patungan/gh-pages",
+  },
+}

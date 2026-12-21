@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chargesFromReceipt, parseAmount, parseReceipt } from './receipt';
+import { cleanScan } from '../shared/validate';
+import { chargesFromScan, checkReceipt, fromParsed, parseAmount, parseReceipt } from './receipt';
 
 describe('parseAmount', () => {
   it('reads common rupiah formats', () => {
@@ -97,11 +98,38 @@ describe('parseReceipt', () => {
   });
 });
 
-describe('chargesFromReceipt', () => {
-  it('turns service and tax amounts into percentages that reproduce the receipt', () => {
-    const receipt = parseReceipt('Menu A 100.000\nService 5.000\nPB1 10.500\nTotal 115.500');
-    const charges = chargesFromReceipt(receipt);
-    expect(charges.servicePct).toBeCloseTo(5);
-    expect(charges.taxPct).toBeCloseTo(10);
+describe('checkReceipt', () => {
+  const scan = cleanScan(
+    '```json\n{"items":[{"name":"Mie Aceh Kepiting","qty":1,"line_total":45000},{"name":"Mie Aceh Daging","qty":2,"line_total":56000},{"name":"Martabak Telur","qty":1,"line_total":32000},{"name":"Es Timun Serut","qty":4,"line_total":48000},{"name":"Kerupuk Emping","qty":1,"line_total":8000}],"subtotal":189000,"service":9450,"tax":19845,"discount":10000,"delivery":null,"rounding":null,"total":208295}\n```',
+  )!;
+
+  it('confirms items and charges against the printed totals', () => {
+    expect(checkReceipt(scan.items, scan)).toEqual({
+      itemsSum: 189000,
+      subtotalOk: true,
+      computedTotal: 208295,
+      totalOk: true,
+    });
+  });
+
+  it('flags a missing item', () => {
+    const check = checkReceipt(scan.items.slice(1), scan);
+    expect(check.subtotalOk).toBe(false);
+    expect(check.totalOk).toBe(false);
+  });
+
+  it('folds cashier rounding into the charges', () => {
+    expect(chargesFromScan({ ...scan, rounding: -295 })).toEqual({
+      service: 9450,
+      tax: 19845,
+      discount: 10295,
+      delivery: 0,
+    });
+  });
+
+  it('reads text parsed on the phone into the same shape', () => {
+    const r = fromParsed(parseReceipt('2 Es Teh   10.000\nTotal   10.000'));
+    expect(r.items).toEqual([{ name: 'Es Teh', qty: 2, lineTotal: 10000 }]);
+    expect(r.total).toBe(10000);
   });
 });
