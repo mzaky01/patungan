@@ -13,13 +13,28 @@ interface Env {
   TAGIHAN: DurableObjectNamespace<Tagihan>;
   KUOTA: DurableObjectNamespace<Kuota>;
   AI: Ai;
+  /** Batas cepat per IP dari fitur Rate Limiting Cloudflare. */
+  RL_BURST: RateLimit;
+  RL_WRITE: RateLimit;
+  RL_READ: RateLimit;
   STATIC_BASE: string;
+  /** Turnstile aktif bila kedua nilai ini diisi. */
+  TURNSTILE_SITEKEY?: string;
+  TURNSTILE_SECRET?: string;
 }
 
 const DAY = 86_400_000;
 const PROOF_TTL = 7 * DAY;
 const BILL_TTL = 90 * DAY;
-const AI_PER_DAY = 40;
+/** Batas harian. AI_SITE_PER_DAY dijaga di bawah jatah gratis Workers AI (10.000 neuron per hari). */
+const LIMIT = {
+  aiPerIp: 15,
+  aiSite: 40,
+  billsPerIp: 20,
+  joinsPerIp: 40,
+} as const;
+const MAX_JSON_BYTES = 100_000;
+const MAX_FORM_BYTES = 1_100_000;
 
 const SCAN_MODELS = [
   '@cf/mistralai/mistral-small-3.1-24b-instruct',
@@ -378,11 +393,47 @@ export class Kuota extends DurableObject<Env> {
   }
 }
 
-async function takeQuota(req: Request, env: Env): Promise<boolean> {
-  const ip = req.headers.get('cf-connecting-ip') ?? 'lokal';
-  const day = new Date().toISOString().slice(0, 10);
-  return env.KUOTA.get(env.KUOTA.idFromName(`${await sha256(ip)}:${day}`)).take(AI_PER_DAY);
+const clientIp = (req: Request) => req.headers.get('cf-connecting-ip') ?? 'lokal';
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Kuota harian yang ketat (lintas lokasi), disimpan di Durable Object per kunci per hari. */
+async function takeDaily(env: Env, name: string, limit: number): Promise<boolean> {
+  return env.KUOTA.get(env.KUOTA.idFromName(`${name}:${today()}`)).take(limit);
 }
+
+const takeDailyPerIp = async (req: Request, env: Env, kind: string, limit: number) =>
+  takeDaily(env, `${kind}:${await sha256(clientIp(req))}`, limit);
+
+/** Kuota AI: per IP dulu, lalu jatah seluruh situs. */
+async function takeAiQuota(req: Request, env: Env): Promise<'ok' | 'ip' | 'site'> {
+  if (!(await takeDailyPerIp(req, env, 'ai', LIMIT.aiPerIp))) return 'ip';
+  if (!(await takeDaily(env, 'ai-situs', LIMIT.aiSite))) return 'site';
+  return 'ok';
+}
+
+/** Memeriksa token Cloudflare Turnstile. Tanpa kunci Turnstile, pemeriksaan dilewati. */
+async function isHuman(req: Request, env: Env, action: string): Promise<boolean> {
+  if (!env.TURNSTILE_SECRET || !env.TURNSTILE_SITEKEY) return true;
+  const token = req.headers.get('x-turnstile');
+  if (!token || token.length > 2048) return false;
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      signal: AbortSignal.timeout(10_000),
+      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token, remoteip: clientIp(req) }),
+    });
+    if (!res.ok) return false;
+    const outcome = (await res.json()) as { success?: boolean; action?: string; hostname?: string };
+    return (
+      outcome.success === true && outcome.action === action && outcome.hostname === new URL(req.url).hostname
+    );
+  } catch {
+    return false;
+  }
+}
+
+const NOT_HUMAN = 'Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.';
+const TOO_FAST = 'Terlalu banyak permintaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.';
 
 const result = (value: Bill | string) => (typeof value === 'string' ? fail(value, 403) : json(value));
 
@@ -391,12 +442,26 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   const token = req.headers.get('x-anggota');
   const method = req.method;
 
+  if (path[0] === 'config' && method === 'GET') {
+    return json({ turnstileSiteKey: env.TURNSTILE_SECRET ? env.TURNSTILE_SITEKEY || null : null });
+  }
+
   if (path[0] === 'baca-struk' && method === 'POST') {
+    if (!(await isHuman(req, env, 'baca'))) return fail(NOT_HUMAN, 403);
     const image = await readImage(await req.formData(), 'foto', LIMITS.proofBytes);
     if (!image) return fail('Foto struk belum dipilih.');
     if (typeof image === 'string') return fail(image);
-    if (!(await takeQuota(req, env)))
-      return fail('Batas baca struk hari ini sudah habis. Isi manual dulu, ya.', 429);
+    const quota = await takeAiQuota(req, env);
+    if (quota === 'ip')
+      return fail(
+        'Batas baca struk otomatis dari HP ini sudah habis untuk hari ini. Coba lagi besok, atau isi manual.',
+        429,
+      );
+    if (quota === 'site')
+      return fail(
+        'Pembaca struk otomatis sedang penuh untuk hari ini. Coba lagi besok, atau baca di HP saja.',
+        429,
+      );
     try {
       const scan = cleanScan(await askVision(env, SCAN_PROMPT, image));
       return scan ? json(scan) : fail('Menu di struk belum terbaca. Coba foto lebih dekat dan terang.', 422);
@@ -408,6 +473,9 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   if (path[0] !== 'tagihan') return fail('Alamat tidak dikenal.', 404);
 
   if (path.length === 1 && method === 'POST') {
+    if (!(await isHuman(req, env, 'buat'))) return fail(NOT_HUMAN, 403);
+    if (!(await takeDailyPerIp(req, env, 'buat', LIMIT.billsPerIp)))
+      return fail('Batas membuat tagihan dari HP ini sudah tercapai untuk hari ini. Coba lagi besok.', 429);
     const input = cleanNewBill(await req.json().catch(() => null));
     if (typeof input === 'string') return fail(input);
     const id = randomId(10);
@@ -451,6 +519,11 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   if (rest[0] === 'anggota') {
     if (rest.length === 1 && method === 'POST') {
       const body = (await req.json().catch(() => ({}))) as { name?: unknown; memberId?: unknown };
+      if (typeof body.memberId !== 'string') {
+        if (!(await isHuman(req, env, 'masuk'))) return fail(NOT_HUMAN, 403);
+        if (!(await takeDailyPerIp(req, env, 'masuk', LIMIT.joinsPerIp)))
+          return fail('Terlalu banyak nama baru dari HP ini hari ini. Coba lagi besok.', 429);
+      }
       const joined = await stub.join(
         cleanText(body.name, LIMITS.name),
         typeof body.memberId === 'string' ? body.memberId : null,
@@ -478,7 +551,7 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
       let reading: Member['proof'] = null;
       if (image) {
         let read = cleanProof(null);
-        if (await takeQuota(req, env)) {
+        if ((await takeAiQuota(req, env)) === 'ok') {
           try {
             read = cleanProof(await askVision(env, PROOF_PROMPT, image));
           } catch {
@@ -492,6 +565,24 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   }
 
   return fail('Alamat tidak dikenal.', 404);
+}
+
+/** Pemeriksaan awal sebelum permintaan API diproses: asal halaman, ukuran isi, dan batas kecepatan per IP. */
+async function guard(req: Request, env: Env, url: URL): Promise<Response | null> {
+  const ip = clientIp(req);
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const { success } = await env.RL_READ.limit({ key: ip });
+    return success ? null : fail(TOO_FAST, 429);
+  }
+  const origin = req.headers.get('origin');
+  if (origin && origin !== url.origin) return fail('Permintaan dari situs lain ditolak.', 403);
+  const size = Number(req.headers.get('content-length') ?? 0);
+  const isForm = (req.headers.get('content-type') ?? '').startsWith('multipart/form-data');
+  if (size > (isForm ? MAX_FORM_BYTES : MAX_JSON_BYTES)) return fail('Data yang dikirim terlalu besar.', 413);
+  const heavy = url.pathname.startsWith('/api/baca-struk') || url.pathname.endsWith('/bayar');
+  const burst = await env.RL_BURST.limit({ key: ip });
+  const write = await env.RL_WRITE.limit({ key: ip, delta: heavy ? 5 : 1 });
+  return burst.success && write.success ? null : fail(TOO_FAST, 429);
 }
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -533,6 +624,8 @@ export default {
   async fetch(req, env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/api/')) {
+      const blocked = await guard(req, env, url);
+      if (blocked) return blocked;
       try {
         return await api(req, env, url.pathname.slice(5).split('/').filter(Boolean));
       } catch {

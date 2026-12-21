@@ -1494,3 +1494,20 @@ label.pick__main {
 .submit-bar strong {
   white-space: nowrap;
 }
+
+/* Kotak verifikasi Turnstile, hanya terlihat bila Cloudflare meminta interaksi */
+.human-check {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  z-index: 20;
+  translate: -50% 0;
+}
+
+.human-check:has(iframe[style*='display: block']),
+.human-check:has(iframe:not([style*='display: none'])) {
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 10px 30px -10px rgb(31 29 26 / 0.45);
+}

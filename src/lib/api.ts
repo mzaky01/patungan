@@ -1,4 +1,5 @@
 import type { Bill, NewBill, ScannedReceipt } from '../shared/model';
+import { humanToken } from './turnstile';
 
 export class ApiError extends Error {
   constructor(
@@ -12,11 +13,20 @@ export class ApiError extends Error {
 interface Auth {
   key?: string | null;
   token?: string | null;
+  human?: 'buat' | 'masuk' | 'baca';
 }
 
 async function call<T>(path: string, init: RequestInit & Auth = {}): Promise<T> {
-  const { key, token, ...rest } = init;
+  const { key, token, human, ...rest } = init;
   const headers = new Headers(rest.headers);
+  if (human) {
+    try {
+      const proof = await humanToken(human);
+      if (proof) headers.set('x-turnstile', proof);
+    } catch (error) {
+      throw new ApiError(error instanceof Error ? error.message : 'Verifikasi keamanan gagal.', 0);
+    }
+  }
   if (key) headers.set('x-kunci', key);
   if (token) headers.set('x-anggota', token);
   if (typeof rest.body === 'string') headers.set('content-type', 'application/json');
@@ -39,7 +49,11 @@ const form = (fields: Record<string, Blob | string>) => {
 
 export const api = {
   create: (bill: NewBill) =>
-    call<{ bill: Bill; key: string }>('tagihan', { method: 'POST', body: JSON.stringify(bill) }),
+    call<{ bill: Bill; key: string }>('tagihan', {
+      method: 'POST',
+      human: 'buat',
+      body: JSON.stringify(bill),
+    }),
   get: (id: string) => call<Bill>(`tagihan/${id}`),
   update: (id: string, key: string, patch: object) =>
     call<Bill>(`tagihan/${id}`, { method: 'PATCH', key, body: JSON.stringify(patch) }),
@@ -52,6 +66,7 @@ export const api = {
   join: (id: string, who: { name?: string; memberId?: string }) =>
     call<{ bill: Bill; memberId: string; token: string }>(`tagihan/${id}/anggota`, {
       method: 'POST',
+      human: who.memberId ? undefined : 'masuk',
       body: JSON.stringify(who),
     }),
   setPicks: (id: string, memberId: string, token: string, picks: { itemId: string; qty: number }[]) =>
@@ -80,5 +95,5 @@ export const api = {
     return URL.createObjectURL(await res.blob());
   },
   readReceipt: (photo: Blob) =>
-    call<ScannedReceipt>('baca-struk', { method: 'POST', body: form({ foto: photo }) }),
+    call<ScannedReceipt>('baca-struk', { method: 'POST', human: 'baca', body: form({ foto: photo }) }),
 };

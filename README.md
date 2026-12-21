@@ -68,12 +68,24 @@ Fitur split bill di dompet digital biasanya mengharuskan semua orang memakai apl
 - Foto struk tidak disimpan. Foto hanya dikirim ke model AI untuk dibaca, lalu dibuang.
 - Tidak ada nomor HP atau email yang diminta.
 - Kunci kelola disimpan di server dalam bentuk hash SHA-256.
-- Pemakaian AI dibatasi 40 kali per hari per alamat IP supaya kuota gratis tidak habis.
+
+## Perlindungan dari bot dan spam
+
+Batas kecepatan, kuota harian, dan verifikasi bot memakai fitur resmi Cloudflare, bukan buatan sendiri.
+
+- **Batas kecepatan per IP** dengan [Rate Limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) Workers: maksimal 20 permintaan per 10 detik, 60 perubahan per menit, dan 300 bacaan per menit. Baca struk dan unggah bukti dihitung lebih berat.
+- **Batas harian per IP** yang dijaga Durable Object: 20 tagihan baru, 40 nama baru, dan 15 kali pemakaian AI.
+- **Batas AI untuk seluruh situs:** 40 kali per hari, supaya tetap di bawah jatah gratis Workers AI. Kalau habis, pengguna diminta mencoba besok atau membaca struk di HP saja.
+- **[Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)** saat membuat tagihan, menulis nama baru, dan memakai AI. Token diperiksa di server lewat Siteverify, termasuk nama aksi dan nama host. Turnstile aktif begitu kuncinya terpasang di Worker.
+- **Permintaan dari situs lain ditolak** dengan memeriksa header `Origin`.
+- **Ukuran data dibatasi:** isian JSON paling besar 100 KB dan unggahan foto paling besar 1,1 MB. Foto juga dicek benar-benar JPG, PNG, atau WebP.
+- **Isi tagihan dibatasi:** paling banyak 60 anggota dan 80 menu, dan setiap teks dipangkas panjangnya.
 
 ## Cara kerja
 
 ```
 HP pengguna ──► Worker Cloudflare (worker/index.ts)
+                 ├─ pemeriksaan awal   → asal halaman, ukuran data, Rate Limiting per IP
                  ├─ /api/tagihan/...   → Durable Object "Tagihan" (SQLite), satu per tagihan
                  ├─ /api/baca-struk    → Workers AI, model visi Mistral Small 3.1
                  │                        (cadangan: Llama 4 Scout)
