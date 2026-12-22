@@ -35,7 +35,6 @@ const AMOUNT = /-?\(?(?:rp\.?\s*)?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?\)?|-?\(?(?
 
 const DIGIT_LOOKALIKES: Record<string, string> = { o: '0', O: '0', l: '1', I: '1', '|': '1', S: '5' };
 
-/** Membetulkan huruf yang sering terbaca sebagai angka oleh OCR, hanya pada kata yang berupa angka. */
 const fixDigits = (line: string): string =>
   line.replace(/[\dOolI|S.,]{3,}/g, (token) =>
     /\d/.test(token) ? token.replace(/[OolI|S]/g, (c) => DIGIT_LOOKALIKES[c]) : token,
@@ -124,7 +123,6 @@ export function parseReceipt(text: string): ParsedText {
   return result;
 }
 
-/** Mengubah hasil pengurai teks (pembaca di HP) ke bentuk yang sama dengan hasil AI. */
 export const fromParsed = (p: ParsedText): ScannedReceipt => ({
   items: p.items.map((i) => ({ name: i.name, qty: i.qty, lineTotal: i.price * i.qty })),
   subtotal: p.subtotal ?? null,
@@ -139,7 +137,6 @@ export const fromParsed = (p: ParsedText): ScannedReceipt => ({
 export const scanItemsTotal = (items: ScannedReceipt['items']) =>
   items.reduce((sum, i) => sum + i.lineTotal, 0);
 
-/** Biaya tambahan dari struk. Pembulatan kasir ikut dihitung supaya total sama dengan struk. */
 export function chargesFromScan(scan: ScannedReceipt): Charges {
   const rounding = scan.rounding ?? 0;
   return {
@@ -152,7 +149,6 @@ export function chargesFromScan(scan: ScannedReceipt): Charges {
 
 export interface ReceiptCheck {
   itemsSum: number;
-  /** null bila struk tidak mencetak subtotal. */
   subtotalOk: boolean | null;
   computedTotal: number;
   totalOk: boolean | null;
@@ -160,7 +156,6 @@ export interface ReceiptCheck {
 
 const TOLERANCE = 100;
 
-/** Mencocokkan hasil bacaan dengan subtotal dan total yang tercetak di struk. */
 export function checkReceipt(items: ScannedReceipt['items'], scan: ScannedReceipt): ReceiptCheck {
   const itemsSum = scanItemsTotal(items);
   const c = chargesFromScan(scan);

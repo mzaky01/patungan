@@ -2,7 +2,7 @@
   "name": "patungan",
   "private": true,
   "version": "2.0.0",
-  "description": "Tagih patungan dan iuran lewat satu link WhatsApp: tiap orang lihat bagiannya, bayar ke rekening atau QRIS, dan tandai sudah transfer.",
+  "description": "Tagih patungan dan iuran lewat satu link",
   "type": "module",
   "scripts": {
     "dev": "vite",

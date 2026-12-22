@@ -18,7 +18,6 @@ async function loadImage(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
   }
 }
 
-/** Rata-rata kotak cepat memakai integral image. */
 function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Array {
   const integral = new Float64Array((w + 1) * (h + 1));
   for (let y = 0; y < h; y++) {
@@ -46,10 +45,6 @@ function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Arr
   return out;
 }
 
-/**
- * Menyiapkan foto untuk OCR: diperbesar, dijadikan abu-abu, lalu bayangan dan
- * pencahayaan yang tidak rata diratakan supaya tulisan kontras.
- */
 export async function prepareImage(file: Blob): Promise<HTMLCanvasElement> {
   const image = await loadImage(file);
   let scale = Math.min(3, Math.max(1, 1800 / image.width));

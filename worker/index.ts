@@ -13,12 +13,10 @@ interface Env {
   TAGIHAN: DurableObjectNamespace<Tagihan>;
   KUOTA: DurableObjectNamespace<Kuota>;
   AI: Ai;
-  /** Batas cepat per IP dari fitur Rate Limiting Cloudflare. */
   RL_BURST: RateLimit;
   RL_WRITE: RateLimit;
   RL_READ: RateLimit;
   STATIC_BASE: string;
-  /** Turnstile aktif bila kedua nilai ini diisi. */
   TURNSTILE_SITEKEY?: string;
   TURNSTILE_SECRET?: string;
 }
@@ -26,7 +24,7 @@ interface Env {
 const DAY = 86_400_000;
 const PROOF_TTL = 7 * DAY;
 const BILL_TTL = 90 * DAY;
-/** Batas harian. AI_SITE_PER_DAY dijaga di bawah jatah gratis Workers AI (10.000 neuron per hari). */
+// aiSite di bawah jatah gratis Workers AI (10.000 neuron per hari)
 const LIMIT = {
   aiPerIp: 15,
   aiSite: 40,
@@ -378,7 +376,6 @@ export class Tagihan extends DurableObject<Env> {
   }
 }
 
-/** Menghitung pemakaian AI per alamat IP per hari, supaya kuota gratis tidak habis oleh satu orang. */
 export class Kuota extends DurableObject<Env> {
   async take(limit: number): Promise<boolean> {
     const used = (await this.ctx.storage.get<number>('used')) ?? 0;
@@ -396,7 +393,6 @@ export class Kuota extends DurableObject<Env> {
 const clientIp = (req: Request) => req.headers.get('cf-connecting-ip') ?? 'lokal';
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** Kuota harian yang ketat (lintas lokasi), disimpan di Durable Object per kunci per hari. */
 async function takeDaily(env: Env, name: string, limit: number): Promise<boolean> {
   return env.KUOTA.get(env.KUOTA.idFromName(`${name}:${today()}`)).take(limit);
 }
@@ -404,14 +400,12 @@ async function takeDaily(env: Env, name: string, limit: number): Promise<boolean
 const takeDailyPerIp = async (req: Request, env: Env, kind: string, limit: number) =>
   takeDaily(env, `${kind}:${await sha256(clientIp(req))}`, limit);
 
-/** Kuota AI: per IP dulu, lalu jatah seluruh situs. */
 async function takeAiQuota(req: Request, env: Env): Promise<'ok' | 'ip' | 'site'> {
   if (!(await takeDailyPerIp(req, env, 'ai', LIMIT.aiPerIp))) return 'ip';
   if (!(await takeDaily(env, 'ai-situs', LIMIT.aiSite))) return 'site';
   return 'ok';
 }
 
-/** Memeriksa token Cloudflare Turnstile. Tanpa kunci Turnstile, pemeriksaan dilewati. */
 async function isHuman(req: Request, env: Env, action: string): Promise<boolean> {
   if (!env.TURNSTILE_SECRET || !env.TURNSTILE_SITEKEY) return true;
   const token = req.headers.get('x-turnstile');
@@ -567,7 +561,6 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   return fail('Alamat tidak dikenal.', 404);
 }
 
-/** Pemeriksaan awal sebelum permintaan API diproses: asal halaman, ukuran isi, dan batas kecepatan per IP. */
 async function guard(req: Request, env: Env, url: URL): Promise<Response | null> {
   const ip = clientIp(req);
   if (req.method === 'GET' || req.method === 'HEAD') {

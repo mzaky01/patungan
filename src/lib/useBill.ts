@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Bill } from '../shared/model';
 import { api, ApiError } from './api';
 
-/** Memuat tagihan dan memuat ulang saat tab dibuka lagi, supaya status bayar terbaru terlihat. */
 export function useBill(id: string) {
   const [bill, setBill] = useState<Bill | null>(null);
   const [error, setError] = useState('');

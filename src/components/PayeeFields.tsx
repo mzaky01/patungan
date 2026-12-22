@@ -9,7 +9,6 @@ interface Props {
   nameLabel: string;
   qris: Blob | null;
   onQris: (file: Blob | null) => void;
-  /** Alamat QRIS yang sudah tersimpan di server, bila ada. */
   savedQris?: string | null;
   onRemoveSavedQris?: () => void;
 }

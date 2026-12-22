@@ -10,7 +10,6 @@ export interface Payee {
   hasQris: boolean;
 }
 
-/** Harga per porsi dalam rupiah utuh. */
 export interface Item {
   id: string;
   name: string;
@@ -18,7 +17,6 @@ export interface Item {
   qty: number;
 }
 
-/** Biaya tambahan dalam rupiah, sesuai yang tercetak di struk. */
 export interface Charges {
   service: number;
   tax: number;
@@ -29,7 +27,6 @@ export interface Charges {
 export interface SplitOptions {
   mode: 'menu' | 'rata';
   roundTo: 0 | 500 | 1000;
-  /** Anggota yang ditraktir, misalnya yang berulang tahun. */
   treated: string[];
 }
 
@@ -54,7 +51,6 @@ export interface Member {
   id: string;
   name: string;
   isPayee: boolean;
-  /** Sudah ada yang memakai nama ini di HP-nya. */
   claimed: boolean;
   picked: boolean;
   picks: ItemPick[];
@@ -74,11 +70,9 @@ export interface Bill {
   createdAt: string;
   updatedAt: string;
   payee: Payee;
-  /** Patungan */
   items: Item[];
   charges: Charges;
   options: SplitOptions;
-  /** Iuran: nominal per anggota */
   amount: number;
   dueDate: string | null;
   members: Member[];
@@ -94,7 +88,6 @@ export interface NewBill {
   options: SplitOptions;
   amount: number;
   dueDate: string | null;
-  /** Nama anggota awal, tanpa nama pembuat tagihan. */
   members: string[];
 }
 

@@ -30,7 +30,6 @@ type Stage =
 let rowKey = 0;
 const toRows = (scan: ScannedReceipt): Row[] => scan.items.map((i) => ({ ...i, key: rowKey++, keep: true }));
 
-/** Menggabungkan beberapa foto dari struk panjang. Baris yang terulang di sambungan foto dibuang. */
 function merge(prev: ScannedReceipt, next: ScannedReceipt): ScannedReceipt {
   const tail = prev.items.slice(-3).map((i) => `${i.name.toLowerCase()}|${i.lineTotal}`);
   const fresh = next.items.filter(

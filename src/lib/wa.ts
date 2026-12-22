@@ -11,7 +11,6 @@ const payTo = (bill: Bill) => {
   return hasQris ? 'QRIS di link' : name;
 };
 
-/** Pesan pertama ke grup: link untuk memilih menu atau membayar iuran. */
 export function inviteMessage(bill: Bill, link: string): string {
   if (bill.kind === 'iuran') {
     const due = bill.dueDate ? `, paling lambat ${formatDate(bill.dueDate)}` : '';
@@ -39,7 +38,6 @@ export function inviteMessage(bill: Bill, link: string): string {
   return lines.join('\n');
 }
 
-/** Rekap untuk grup: siapa yang sudah dan belum bayar. */
 export function statusMessage(bill: Bill, link: string): string {
   const due = amountsDue(bill);
   const owing = bill.members.filter((m) => !m.isPayee && (due.get(m.id) ?? 0) > 0);
@@ -55,7 +53,6 @@ export function statusMessage(bill: Bill, link: string): string {
   return lines.join('\n');
 }
 
-/** Pengingat japri yang sopan untuk satu orang. */
 export function reminderMessage(bill: Bill, member: Member, link: string): string {
   const amount = amountsDue(bill).get(member.id) ?? 0;
   const what =

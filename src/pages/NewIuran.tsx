@@ -27,7 +27,6 @@ const emptyDraft = (): Draft => ({
   payee: store.lastPayee() ?? emptyPayee(),
 });
 
-/** Membaca daftar nama yang ditempel dari grup WA, termasuk yang bernomor "1. Rina". */
 export const parseNames = (text: string): string[] => [
   ...new Map(
     text

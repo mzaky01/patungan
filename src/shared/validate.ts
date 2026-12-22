@@ -159,7 +159,6 @@ export function cleanPatch(v: unknown, items: Item[]): BillPatch {
   return patch;
 }
 
-/** Mengambil objek JSON pertama dari jawaban model, termasuk yang dibungkus ```json. */
 export function extractJson(text: unknown): Obj | null {
   if (isObj(text)) return text;
   if (typeof text !== 'string') return null;

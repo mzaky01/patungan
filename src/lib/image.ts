@@ -30,7 +30,6 @@ const toBlob = (canvas: HTMLCanvasElement, type: string, quality: number) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Foto gagal diproses'))), type, quality),
   );
 
-/** Memperkecil foto sebelum dikirim, supaya hemat kuota dan cepat. */
 export async function shrinkPhoto(file: Blob, maxSide = 1600, maxBytes = 850_000): Promise<Blob> {
   const image = await decode(file);
   try {
@@ -46,10 +45,7 @@ export async function shrinkPhoto(file: Blob, maxSide = 1600, maxBytes = 850_000
   }
 }
 
-/**
- * Mengukur ketajaman foto dengan varians Laplacian pada lebar 512 px.
- * Ambang 25 dikalibrasi dengan foto struk uji: foto jelas di atas 60, foto buram di bawah 15.
- */
+// varians Laplacian di lebar 512 px; ambang 25 dari foto struk uji (jelas > 60, buram < 15)
 export async function sharpness(file: Blob): Promise<number> {
   const image = await decode(file);
   try {

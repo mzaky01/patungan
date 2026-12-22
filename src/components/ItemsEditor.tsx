@@ -9,7 +9,6 @@ interface Props {
   onChange: (items: Item[]) => void;
 }
 
-/** Memecah "4 Es Teh" menjadi empat baris supaya bisa diambil orang yang berbeda. */
 export const splitItem = (items: Item[], id: string): Item[] =>
   items.flatMap((item) =>
     item.id === id && item.qty > 1

@@ -1,7 +1,3 @@
-/**
- * Cloudflare Turnstile memakai skrip resmi dari challenges.cloudflare.com.
- * Kebanyakan pengunjung tidak melihat apa pun. Tantangan baru muncul bila Cloudflare curiga.
- */
 
 interface TurnstileApi {
   render(
@@ -48,17 +44,12 @@ const loadScript = () =>
     document.head.append(el);
   }));
 
-/** Memuat Turnstile lebih awal supaya tidak menunggu saat tombol ditekan. */
 export function warmUpHumanCheck() {
   void getSiteKey().then((key) => {
     if (key) loadScript().catch(() => undefined);
   });
 }
 
-/**
- * Meminta token sekali pakai untuk satu aksi. Mengembalikan null bila Turnstile belum diaktifkan di server.
- * Kotak tantangan hanya tampil bila Cloudflare meminta interaksi.
- */
 export async function humanToken(action: 'buat' | 'masuk' | 'baca'): Promise<string | null> {
   const key = await getSiteKey();
   if (!key) return null;

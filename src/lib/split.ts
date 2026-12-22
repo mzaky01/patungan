@@ -10,11 +10,8 @@ export interface ShareLine {
 export interface Share {
   member: Member;
   lines: ShareLine[];
-  /** Harga menu yang menjadi bagian orang ini. */
   base: number;
-  /** Bagian tepat dalam rupiah utuh, jumlah semua orang sama dengan total. */
   total: number;
-  /** Yang perlu ditransfer setelah pembulatan. Penalang selalu 0. */
   due: number;
   treated: boolean;
 }
@@ -32,7 +29,7 @@ export interface SplitResult {
 
 type BillLike = Pick<Bill, 'items' | 'charges' | 'options' | 'members'>;
 
-/** Membulatkan ke rupiah utuh tanpa mengubah jumlahnya (metode sisa terbesar). */
+// metode sisa terbesar, supaya jumlahnya tetap sama
 export function roundPreservingSum(values: number[], target: number): number[] {
   const floors = values.map((v) => Math.floor(v));
   let rest = target - floors.reduce((a, b) => a + b, 0);
@@ -147,7 +144,6 @@ export function splitBill({ items, charges, options, members }: BillLike): Split
   };
 }
 
-/** Yang perlu dibayar tiap anggota, untuk kedua jenis tagihan. */
 export function amountsDue(bill: Bill): Map<string, number> {
   if (bill.kind === 'iuran') return new Map(bill.members.map((m) => [m.id, bill.amount]));
   return new Map(splitBill(bill).shares.map((s) => [s.member.id, s.due]));
