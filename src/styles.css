@@ -94,7 +94,6 @@ a {
   font-weight: 700;
 }
 
-/* Kerangka */
 
 .top {
   max-width: 760px;
@@ -156,7 +155,6 @@ a {
   font-size: 0.8125rem;
 }
 
-/* Beranda */
 
 .hero {
   display: grid;
@@ -271,7 +269,6 @@ a {
   color: var(--ink-2);
 }
 
-/* Kartu */
 
 .card {
   display: grid;
@@ -320,7 +317,6 @@ a {
   font-size: 0.8125rem;
 }
 
-/* Isian */
 
 .row {
   display: flex;
@@ -432,7 +428,6 @@ a {
   gap: 6px;
 }
 
-/* Tombol */
 
 .btn {
   display: inline-flex;
@@ -544,7 +539,6 @@ label.btn:focus-within {
   color: var(--tomato);
 }
 
-/* Pilihan berganti */
 
 .segmented {
   display: grid;
@@ -579,7 +573,6 @@ label.btn:focus-within {
   color: var(--paper);
 }
 
-/* Pesan */
 
 .note {
   padding: 10px 12px;
@@ -656,7 +649,6 @@ label.btn:focus-within {
   color: var(--ok);
 }
 
-/* Struk */
 
 .scan__main {
   display: flex;
@@ -763,7 +755,6 @@ label.btn:focus-within {
   padding-left: 34px;
 }
 
-/* Menu */
 
 .items-editor {
   display: grid;
@@ -869,7 +860,6 @@ label.btn:focus-within {
   font-size: 1.125rem;
 }
 
-/* QRIS dan rekening */
 
 .payee {
   display: grid;
@@ -1037,7 +1027,6 @@ label.btn:focus-within {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
-/* Pilih menu */
 
 .choose {
   display: grid;
@@ -1199,7 +1188,6 @@ label.pick__main {
   gap: 12px;
 }
 
-/* Halaman kelola */
 
 .meter {
   display: grid;
@@ -1383,7 +1371,6 @@ label.pick__main {
   font-weight: 700;
 }
 
-/* Tombol buat di bawah form */
 
 .submit-bar {
   position: sticky;
@@ -1495,7 +1482,6 @@ label.pick__main {
   white-space: nowrap;
 }
 
-/* Kotak verifikasi Turnstile, hanya terlihat bila Cloudflare meminta interaksi */
 .human-check {
   position: fixed;
   bottom: 16px;
