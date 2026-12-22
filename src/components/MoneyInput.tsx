@@ -6,9 +6,10 @@ interface Props {
   onChange: (value: number) => void;
   placeholder?: string;
   label?: string;
+  error?: string;
 }
 
-export function MoneyInput({ id, value, onChange, placeholder = '0', label }: Props) {
+export function MoneyInput({ id, value, onChange, placeholder = '0', label, error }: Props) {
   return (
     <div className="money">
       <span className="money__prefix" aria-hidden="true">
@@ -20,6 +21,8 @@ export function MoneyInput({ id, value, onChange, placeholder = '0', label }: Pr
         inputMode="numeric"
         autoComplete="off"
         aria-label={label}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         placeholder={placeholder}
         value={formatThousands(value)}
         onChange={(e) => onChange(parseRupiah(e.target.value))}

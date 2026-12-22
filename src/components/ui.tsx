@@ -57,6 +57,14 @@ export function StatusPill({ status }: { status: PayStatus }) {
   return <span className={`pill pill--${status}`}>{STATUS_LABEL[status]}</span>;
 }
 
+export function FieldError({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p className="field-error" id={id}>
+      {children}
+    </p>
+  );
+}
+
 export function Notice({
   tone = 'info',
   children,

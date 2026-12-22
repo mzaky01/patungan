@@ -9,7 +9,9 @@ import { MoneyInput } from './MoneyInput';
 import { Notice } from './ui';
 
 interface Props {
-  onApply: (items: Item[], charges: Charges | null) => void;
+  onApply: (items: Item[], charges: Charges | null, printedTotal: number | null) => void;
+  onManual?: () => void;
+  compact?: boolean;
 }
 
 interface Row {
@@ -48,7 +50,7 @@ function merge(prev: ScannedReceipt, next: ScannedReceipt): ScannedReceipt {
   };
 }
 
-export function ReceiptReader({ onApply }: Props) {
+export function ReceiptReader({ onApply, onManual, compact = false }: Props) {
   const [stage, setStage] = useState<Stage>({ kind: 'idle' });
   const [useCharges, setUseCharges] = useState(true);
   const input = useRef<HTMLInputElement>(null);
@@ -134,6 +136,17 @@ export function ReceiptReader({ onApply }: Props) {
       s.kind === 'review' ? { ...s, rows: s.rows.map((r) => (r.key === key ? { ...r, ...patch } : r)) } : s,
     );
 
+  if (stage.kind === 'idle' && compact) {
+    return (
+      <div className="scan">
+        <button type="button" className="btn btn--ghost" onClick={() => input.current?.click()}>
+          Tambah struk lain
+        </button>
+        {fileInput}
+      </div>
+    );
+  }
+
   if (stage.kind === 'idle') {
     return (
       <div className="scan">
@@ -149,6 +162,11 @@ export function ReceiptReader({ onApply }: Props) {
             <small>Menu, harga, pajak, dan servis terisi sendiri, lalu dicek ke total struk.</small>
           </span>
         </button>
+        {onManual && (
+          <button type="button" className="link-btn" onClick={onManual}>
+            Tidak ada struk? Isi menu sendiri
+          </button>
+        )}
         {fileInput}
       </div>
     );
@@ -198,7 +216,14 @@ export function ReceiptReader({ onApply }: Props) {
               Baca di HP saja
             </button>
           )}
-          <button className="btn btn--ghost" type="button" onClick={close}>
+          <button
+            className="btn btn--ghost"
+            type="button"
+            onClick={() => {
+              close();
+              onManual?.();
+            }}
+          >
             Isi manual
           </button>
         </div>
@@ -237,6 +262,12 @@ export function ReceiptReader({ onApply }: Props) {
         <Notice>Struk ini tidak mencetak subtotal atau total, jadi cek ulang harganya sebentar.</Notice>
       )}
 
+      <div className="scan-head" aria-hidden="true">
+        <span />
+        <span>Menu</span>
+        <span>Jumlah</span>
+        <span>Harga di struk</span>
+      </div>
       <ul className="scan-rows">
         {stage.rows.map((row) => (
           <li key={row.key} className="scan-row">
@@ -299,6 +330,7 @@ export function ReceiptReader({ onApply }: Props) {
                 };
               }),
               useCharges && chargeText.length > 0 ? charges : null,
+              useCharges ? stage.scan.total : null,
             );
             close();
           }}

@@ -7,6 +7,7 @@ import { MoneyInput } from './MoneyInput';
 interface Props {
   items: Item[];
   onChange: (items: Item[]) => void;
+  addHidden?: boolean;
 }
 
 export const splitItem = (items: Item[], id: string): Item[] =>
@@ -21,7 +22,8 @@ export const splitItem = (items: Item[], id: string): Item[] =>
       : [item],
   );
 
-export function ItemsEditor({ items, onChange }: Props) {
+export function ItemsEditor({ items, onChange, addHidden = false }: Props) {
+  const [adding, setAdding] = useState(!addHidden);
   const [name, setName] = useState('');
   const [price, setPrice] = useState(0);
   const [qty, setQty] = useState(1);
@@ -99,54 +101,60 @@ export function ItemsEditor({ items, onChange }: Props) {
         </ul>
       )}
 
-      <div
-        className="add-line"
-        role="group"
-        aria-label="Tambah menu"
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
-            e.preventDefault();
-            add();
-          }
-        }}
-      >
-        <label className="sr-only" htmlFor="new-item">
-          Nama menu
-        </label>
-        <input
-          id="new-item"
-          className="input add-line__name"
-          placeholder="Tambah menu, mis. Nasi goreng"
-          maxLength={40}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <input
-          className="input add-line__qty"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={99}
-          aria-label="Jumlah"
-          value={qty}
-          onChange={(e) => setQty(Math.min(99, Math.max(1, Math.round(Number(e.target.value)) || 1)))}
-        />
-        <MoneyInput
-          id="new-price"
-          label="Harga satuan"
-          placeholder="Harga satuan"
-          value={price}
-          onChange={setPrice}
-        />
-        <button
-          className="btn btn--ghost add-line__submit"
-          type="button"
-          onClick={add}
-          disabled={!name.trim() || price <= 0}
+      {adding ? (
+        <div
+          className="add-line"
+          role="group"
+          aria-label="Tambah menu"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+              add();
+            }
+          }}
         >
-          Tambah
+          <div className="field add-line__name">
+            <label htmlFor="new-item">Nama menu</label>
+            <input
+              id="new-item"
+              className="input"
+              placeholder="mis. Nasi goreng"
+              maxLength={40}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="new-qty">Jumlah</label>
+            <input
+              id="new-qty"
+              className="input"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={99}
+              value={qty}
+              onChange={(e) => setQty(Math.min(99, Math.max(1, Math.round(Number(e.target.value)) || 1)))}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="new-price">Harga satuan</label>
+            <MoneyInput id="new-price" value={price} onChange={setPrice} />
+          </div>
+          <button
+            className="btn btn--ghost add-line__submit"
+            type="button"
+            onClick={add}
+            disabled={!name.trim() || price <= 0}
+          >
+            Tambah
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="link-btn" onClick={() => setAdding(true)}>
+          + Tambah menu yang terlewat
         </button>
-      </div>
+      )}
     </div>
   );
 }

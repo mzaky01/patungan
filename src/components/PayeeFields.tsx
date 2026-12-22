@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Payee } from '../shared/model';
+import { FieldError } from './ui';
 
 type PayeeInput = Omit<Payee, 'hasQris'>;
 
@@ -11,6 +12,7 @@ interface Props {
   onQris: (file: Blob | null) => void;
   savedQris?: string | null;
   onRemoveSavedQris?: () => void;
+  nameError?: string;
 }
 
 const BANKS = [
@@ -40,6 +42,7 @@ export function PayeeFields({
   onQris,
   savedQris,
   onRemoveSavedQris,
+  nameError,
 }: Props) {
   const set = (key: keyof PayeeInput, v: string) => onChange({ ...value, [key]: v });
   const [preview, setPreview] = useState<string | null>(null);
@@ -63,8 +66,11 @@ export function PayeeFields({
           autoComplete="given-name"
           maxLength={40}
           value={value.name}
+          aria-invalid={nameError ? true : undefined}
+          aria-describedby={nameError ? 'payee-name-error' : undefined}
           onChange={(e) => set('name', e.target.value)}
         />
+        {nameError && <FieldError id="payee-name-error">{nameError}</FieldError>}
       </div>
       <div className="grid-2">
         <div className="field">

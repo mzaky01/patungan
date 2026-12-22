@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Charges } from '../shared/model';
 import { formatRupiah } from '../lib/format';
 import { MoneyInput } from './MoneyInput';
@@ -6,12 +7,25 @@ interface Props {
   charges: Charges;
   subtotal: number;
   onChange: (charges: Charges) => void;
+  optional?: boolean;
 }
 
 const pct = (base: number, rate: number) => Math.round((base * rate) / 100);
 
-export function ChargesEditor({ charges, subtotal, onChange }: Props) {
+export function ChargesEditor({ charges, subtotal, onChange, optional = false }: Props) {
+  const hasAny = Object.values(charges).some((v) => v > 0);
+  const [open, setOpen] = useState(!optional || hasAny);
   const set = (key: keyof Charges, value: number) => onChange({ ...charges, [key]: value });
+
+  if (!open)
+    return (
+      <div className="charges">
+        <p className="hint">Kalau tidak ada pajak, servis, diskon, atau ongkir, bagian ini bisa dilewati.</p>
+        <button type="button" className="btn btn--ghost" onClick={() => setOpen(true)}>
+          Tambah pajak, servis, diskon, atau ongkir
+        </button>
+      </div>
+    );
 
   return (
     <div className="charges">
@@ -55,8 +69,8 @@ export function ChargesEditor({ charges, subtotal, onChange }: Props) {
         </div>
       </div>
       <p className="hint">
-        Isi sesuai angka di struk. Tarif pajak restoran ditetapkan perda tiap daerah, paling tinggi 10%.
-        Servis, pajak, dan diskon dibagi sesuai besar pesanan; ongkir dibagi rata ke yang ikut pesan.
+        Pajak restoran paling tinggi 10%, tarifnya ditetapkan perda masing-masing daerah. Servis, pajak, dan
+        diskon dibagi sesuai besar pesanan, ongkir dibagi ke yang ikut pesan.
         {subtotal > 0 && ` Harga menu sekarang ${formatRupiah(subtotal)}.`}
       </p>
     </div>

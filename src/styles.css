@@ -301,19 +301,6 @@ a {
   gap: 12px;
 }
 
-.step {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--mono);
-  font-size: 0.8125rem;
-}
-
 .row {
   display: flex;
   gap: 8px;
@@ -738,6 +725,19 @@ label.btn:focus-within {
   grid-column: 2 / -1;
 }
 
+.scan-head {
+  display: grid;
+  grid-template-columns: 20px 1fr 58px;
+  gap: 8px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.scan-head span:nth-child(4) {
+  display: none;
+}
+
 .scan-row .input {
   min-height: 40px;
   padding: 6px 10px;
@@ -772,6 +772,10 @@ label.btn:focus-within {
   padding: 6px 10px;
 }
 
+.line .money__input {
+  padding-left: 34px;
+}
+
 .line__name {
   font-weight: 700;
 }
@@ -804,8 +808,9 @@ label.btn:focus-within {
 
 .add-line {
   display: grid;
-  grid-template-columns: 64px 1fr;
-  gap: 8px;
+  grid-template-columns: 84px 1fr;
+  align-items: end;
+  gap: 10px;
 }
 
 .add-line__name,
@@ -1424,7 +1429,7 @@ label.pick__main {
   }
 
   .add-line {
-    grid-template-columns: 1fr 70px 180px auto;
+    grid-template-columns: 1fr 84px 180px auto;
   }
 
   .add-line__name,
@@ -1434,6 +1439,14 @@ label.pick__main {
 
   .scan-row {
     grid-template-columns: auto 1fr 64px 160px;
+  }
+
+  .scan-head {
+    grid-template-columns: 20px 1fr 64px 160px;
+  }
+
+  .scan-head span:nth-child(4) {
+    display: block;
   }
 
   .scan-row__price {
@@ -1483,4 +1496,42 @@ label.pick__main {
   border-radius: 14px;
   background: var(--card);
   box-shadow: 0 10px 30px -10px rgb(31 29 26 / 0.45);
+}
+
+.field-error {
+  color: var(--err);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--err);
+}
+
+.sum-box {
+  display: grid;
+  gap: 12px;
+}
+
+.sum-box__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.sum-box__list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sum-box__list dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.sum-box__total {
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-weight: 800;
 }

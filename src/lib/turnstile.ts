@@ -1,4 +1,3 @@
-
 interface TurnstileApi {
   render(
     el: HTMLElement,
