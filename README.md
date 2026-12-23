@@ -1,6 +1,6 @@
 # Patungan
 
-Tagih patungan makan atau iuran kelompok lewat satu link WhatsApp.
+Tagih patungan makan, iuran, atau kas bulanan kelompok lewat satu link WhatsApp.
 
 Demo: https://patungan.zaky.workers.dev
 
@@ -12,6 +12,9 @@ Demo: https://patungan.zaky.workers.dev
 - Teman centang menunya sendiri, pajak dan servis ikut terbagi
 - Bagi rata, traktir yang ulang tahun, pembulatan, pecah menu per porsi
 - Iuran kelompok: anggota unggah bukti transfer, bendahara konfirmasi lunas
+- Kas bulanan: catat bayar per bulan, bayar di muka, tanda telat
+- Pengeluaran terbuka untuk anggota, dengan foto struk bila ada
+- Tutup kas: hitungan siapa dapat kembali dan siapa masih kurang
 - Pesan pengingat WA dan halaman rekap untuk grup
 - Tanpa akun
 
