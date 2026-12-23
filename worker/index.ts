@@ -8,10 +8,16 @@ import {
   cleanScan,
   cleanText,
 } from '../src/shared/validate';
+import { cleanNewKas, KAS_LIMITS } from '../src/shared/kas';
+import { KasStore } from './kas';
+import { fail, imageType, json, randomId, readImage, sha256 } from './util';
+
+export { KasStore };
 
 interface Env {
   TAGIHAN: DurableObjectNamespace<Tagihan>;
   KUOTA: DurableObjectNamespace<Kuota>;
+  KAS: DurableObjectNamespace<KasStore>;
   AI: Ai;
   RL_BURST: RateLimit;
   RL_WRITE: RateLimit;
@@ -30,6 +36,7 @@ const LIMIT = {
   aiSite: 40,
   billsPerIp: 20,
   joinsPerIp: 40,
+  photosPerIp: 40,
 } as const;
 const MAX_JSON_BYTES = 100_000;
 const MAX_FORM_BYTES = 1_100_000;
@@ -47,50 +54,11 @@ const PROOF_PROMPT = `Gambar ini bukti transfer atau pembayaran dari aplikasi ba
 {"amount":integer|null,"paid_at":string|null,"bank":string|null,"reference":string|null}
 amount adalah nominal yang dikirim dalam rupiah bulat tanpa pemisah ribuan, tanpa biaya admin. paid_at adalah tanggal dan jam seperti tertulis. bank adalah nama bank atau aplikasi pengirim. reference adalah nomor referensi atau ID transaksi. Isi null bila tidak terlihat.`;
 
-const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
-  });
-
-const fail = (message: string, status = 400) => json({ error: message }, status);
-
-const randomId = (length: number) => {
-  const alphabet = 'abcdefghijkmnpqrstuvwxyz23456789';
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-};
-
-async function sha256(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-const isImage = (bytes: Uint8Array) =>
-  (bytes[0] === 0xff && bytes[1] === 0xd8) ||
-  (bytes[0] === 0x89 && bytes[1] === 0x50) ||
-  (bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50);
-
-const imageType = (bytes: Uint8Array) =>
-  bytes[0] === 0xff ? 'image/jpeg' : bytes[0] === 0x89 ? 'image/png' : 'image/webp';
-
 function toDataUrl(bytes: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000)
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return `data:${imageType(bytes)};base64,${btoa(binary)}`;
-}
-
-async function readImage(
-  form: FormData,
-  field: string,
-  maxBytes: number,
-): Promise<Uint8Array | string | null> {
-  const file = form.get(field);
-  if (!(file instanceof File) || file.size === 0) return null;
-  if (file.size > maxBytes) return 'Foto terlalu besar.';
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  return isImage(bytes) ? bytes : 'File harus berupa foto JPG, PNG, atau WebP.';
 }
 
 async function askVision(env: Env, prompt: string, bytes: Uint8Array): Promise<unknown> {
@@ -429,7 +397,78 @@ async function isHuman(req: Request, env: Env, action: string): Promise<boolean>
 const NOT_HUMAN = 'Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.';
 const TOO_FAST = 'Terlalu banyak permintaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.';
 
-const result = (value: Bill | string) => (typeof value === 'string' ? fail(value, 403) : json(value));
+const result = (value: object | string) => (typeof value === 'string' ? fail(value, 403) : json(value));
+
+const imageResponse = (bytes: Uint8Array) =>
+  new Response(bytes, {
+    headers: {
+      'content-type': imageType(bytes),
+      'cache-control': 'private, max-age=60',
+      'x-content-type-options': 'nosniff',
+    },
+  });
+
+async function kasApi(req: Request, env: Env, path: string[]): Promise<Response> {
+  const key = req.headers.get('x-kunci');
+  const method = req.method;
+
+  if (path.length === 0 && method === 'POST') {
+    if (!(await isHuman(req, env, 'buat'))) return fail(NOT_HUMAN, 403);
+    if (!(await takeDailyPerIp(req, env, 'buat', LIMIT.billsPerIp)))
+      return fail('Batas membuat dari HP ini sudah tercapai untuk hari ini. Coba lagi besok.', 429);
+    const input = cleanNewKas(await req.json().catch(() => null));
+    if (typeof input === 'string') return fail(input);
+    const id = randomId(10);
+    const adminKey = randomId(24);
+    const kas = await env.KAS.get(env.KAS.idFromName(id)).create(id, input, adminKey);
+    return json({ kas, key: adminKey }, 201);
+  }
+
+  const id = path[0] ?? '';
+  if (!/^[a-z2-9]{10}$/.test(id)) return fail('Kas tidak ditemukan.', 404);
+  const stub = env.KAS.get(env.KAS.idFromName(id));
+  const [, part, item] = path;
+
+  if (!part) {
+    if (method === 'GET') {
+      const kas = await stub.read();
+      return kas ? json(kas) : fail('Kas tidak ditemukan atau sudah dihapus.', 404);
+    }
+    if (method === 'PATCH') return result(await stub.act(key, await req.json().catch(() => null)));
+    if (method === 'DELETE')
+      return (await stub.remove(key)) ? json({ ok: true }) : fail('Tidak diizinkan.', 403);
+  }
+
+  if (part === 'pengeluaran' && method === 'POST') {
+    const form = await req.formData();
+    const image = await readImage(form, 'foto', KAS_LIMITS.photoBytes);
+    if (typeof image === 'string') return fail(image);
+    if (image && !(await takeDailyPerIp(req, env, 'foto', LIMIT.photosPerIp)))
+      return fail('Batas unggah foto dari HP ini sudah tercapai hari ini. Simpan tanpa foto.', 429);
+    const fields = { desc: form.get('ket'), date: form.get('tanggal'), amount: form.get('nominal') };
+    return result(await stub.addExpense(key, fields, image));
+  }
+
+  if (part === 'foto' && method === 'GET' && /^[a-z2-9]{8}$/.test(item ?? '')) {
+    const bytes = await stub.photo(item);
+    return bytes ? imageResponse(bytes) : fail('Foto tidak ada.', 404);
+  }
+
+  if (part === 'qris') {
+    if (method === 'GET') {
+      const bytes = await stub.qris();
+      return bytes ? imageResponse(bytes) : fail('QRIS belum diunggah.', 404);
+    }
+    if (method === 'PUT') {
+      const image = await readImage(await req.formData(), 'foto', LIMITS.qrisBytes);
+      if (typeof image === 'string') return fail(image);
+      return result(await stub.setQris(key, image));
+    }
+    if (method === 'DELETE') return result(await stub.setQris(key, null));
+  }
+
+  return fail('Alamat tidak dikenal.', 404);
+}
 
 async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   const key = req.headers.get('x-kunci');
@@ -463,6 +502,8 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
       return fail('Pembaca struk sedang sibuk. Coba lagi sebentar lagi.', 503);
     }
   }
+
+  if (path[0] === 'kas') return kasApi(req, env, path.slice(1));
 
   if (path[0] !== 'tagihan') return fail('Alamat tidak dikenal.', 404);
 
@@ -572,7 +613,10 @@ async function guard(req: Request, env: Env, url: URL): Promise<Response | null>
   const size = Number(req.headers.get('content-length') ?? 0);
   const isForm = (req.headers.get('content-type') ?? '').startsWith('multipart/form-data');
   if (size > (isForm ? MAX_FORM_BYTES : MAX_JSON_BYTES)) return fail('Data yang dikirim terlalu besar.', 413);
-  const heavy = url.pathname.startsWith('/api/baca-struk') || url.pathname.endsWith('/bayar');
+  const heavy =
+    url.pathname.startsWith('/api/baca-struk') ||
+    url.pathname.endsWith('/bayar') ||
+    url.pathname.endsWith('/pengeluaran');
   const burst = await env.RL_BURST.limit({ key: ip });
   const write = await env.RL_WRITE.limit({ key: ip, delta: heavy ? 5 : 1 });
   return burst.success && write.success ? null : fail(TOO_FAST, 429);

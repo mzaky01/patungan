@@ -8,6 +8,7 @@
     "bindings": [
       { "name": "TAGIHAN", "class_name": "Tagihan" },
       { "name": "KUOTA", "class_name": "Kuota" },
+      { "name": "KAS", "class_name": "KasStore" },
     ],
   },
   "ratelimits": [
@@ -15,7 +16,10 @@
     { "name": "RL_WRITE", "namespace_id": "2412", "simple": { "limit": 60, "period": 60 } },
     { "name": "RL_READ", "namespace_id": "2413", "simple": { "limit": 300, "period": 60 } },
   ],
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tagihan", "Kuota"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Tagihan", "Kuota"] },
+    { "tag": "v2", "new_sqlite_classes": ["KasStore"] },
+  ],
   "vars": {
     "STATIC_BASE": "https://raw.githubusercontent.com/mzaky01/patungan/gh-pages",
   },
