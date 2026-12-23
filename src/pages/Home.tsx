@@ -14,8 +14,9 @@ export function Home() {
           Biar link ini yang nagih.
         </h1>
         <p className="lede">
-          Bagi tagihan makan atau kumpulkan iuran, lalu kirim satu link ke grup WhatsApp. Teman bayar ke
-          rekening atau QRIS kamu, dan kamu tinggal lihat siapa yang sudah lunas. Tanpa install, tanpa daftar.
+          Bagi tagihan makan, kumpulkan iuran, atau kelola kas bulanan, lalu kirim satu link ke grup WhatsApp.
+          Teman bayar ke rekening atau QRIS kamu, dan kamu tinggal lihat siapa yang sudah lunas. Tanpa
+          install, tanpa daftar.
         </p>
       </header>
 
@@ -38,18 +39,28 @@ export function Home() {
             →
           </span>
         </Link>
+        <Link to="/baru/kas" className="mode mode--kas">
+          <span className="mode__label">Kas kelompok bulanan</span>
+          <span className="mode__desc">
+            Catat siapa bayar bulan apa, pengeluaran terbuka untuk anggota, dan tutup kas dengan hitungan
+            adil.
+          </span>
+          <span className="mode__go" aria-hidden="true">
+            →
+          </span>
+        </Link>
       </nav>
 
       {own.length > 0 && (
         <section className="history" aria-labelledby="history">
-          <h2 id="history">Tagihan yang kamu buat</h2>
+          <h2 id="history">Yang kamu buat</h2>
           <ul>
             {own.map((b) => (
               <li key={b.id}>
-                <Link to={`/t/${b.id}/kelola`}>
+                <Link to={`/${b.kind === 'kas' ? 'kas' : 't'}/${b.id}/kelola`}>
                   <span>{b.title}</span>
                   <small>
-                    {b.kind === 'iuran' ? 'Iuran' : 'Patungan'} ·{' '}
+                    {{ kas: 'Kas', iuran: 'Iuran', patungan: 'Patungan' }[b.kind]} ·{' '}
                     {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(
                       new Date(b.createdAt),
                     )}

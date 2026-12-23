@@ -1,3 +1,4 @@
+import type { Kas, KasAction, NewKas } from '../shared/kas';
 import type { Bill, NewBill, ScannedReceipt } from '../shared/model';
 import { humanToken } from './turnstile';
 
@@ -96,4 +97,34 @@ export const api = {
   },
   readReceipt: (photo: Blob) =>
     call<ScannedReceipt>('baca-struk', { method: 'POST', human: 'baca', body: form({ foto: photo }) }),
+};
+
+export const kasApi = {
+  create: (kas: NewKas) =>
+    call<{ kas: Kas; key: string }>('kas', { method: 'POST', human: 'buat', body: JSON.stringify(kas) }),
+  get: (id: string) => call<Kas>(`kas/${id}`),
+  act: (id: string, key: string, action: KasAction) =>
+    call<Kas>(`kas/${id}`, { method: 'PATCH', key, body: JSON.stringify(action) }),
+  remove: (id: string, key: string) => call<{ ok: true }>(`kas/${id}`, { method: 'DELETE', key }),
+  addExpense: (
+    id: string,
+    key: string,
+    expense: { desc: string; date: string; amount: number; photo: Blob | null },
+  ) =>
+    call<Kas>(`kas/${id}/pengeluaran`, {
+      method: 'POST',
+      key,
+      body: form({
+        ket: expense.desc,
+        tanggal: expense.date,
+        nominal: String(expense.amount),
+        ...(expense.photo && { foto: expense.photo }),
+      }),
+    }),
+  photoUrl: (id: string, expenseId: string) => `/api/kas/${id}/foto/${expenseId}`,
+  setQris: (id: string, key: string, image: Blob | null) =>
+    image
+      ? call<Kas>(`kas/${id}/qris`, { method: 'PUT', key, body: form({ foto: image }) })
+      : call<Kas>(`kas/${id}/qris`, { method: 'DELETE', key }),
+  qrisUrl: (id: string, version: string) => `/api/kas/${id}/qris?v=${encodeURIComponent(version)}`,
 };

@@ -449,7 +449,7 @@ export function ErrorPage({ message }: { message: string }) {
     <div className="page">
       <section className="card">
         <h1 className="card__title">{message}</h1>
-        <p className="hint">Mungkin linknya salah ketik, atau tagihannya sudah dihapus pembuatnya.</p>
+        <p className="hint">Mungkin linknya salah ketik, atau datanya sudah dihapus pembuatnya.</p>
         <Link to="/" className="btn btn--dark">
           Ke beranda
         </Link>

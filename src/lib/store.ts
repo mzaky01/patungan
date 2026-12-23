@@ -2,7 +2,7 @@ import type { Kind, Payee } from '../shared/model';
 
 export interface OwnBill {
   id: string;
-  kind: Kind;
+  kind: Kind | 'kas';
   title: string;
   key: string;
   createdAt: string;

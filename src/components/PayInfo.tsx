@@ -3,9 +3,17 @@ import { api } from '../lib/api';
 import { formatRupiah } from '../lib/format';
 import { CopyButton } from './ui';
 
-export function PayInfo({ bill, amount }: { bill: Bill; amount: number }) {
+export function PayInfo({
+  bill,
+  amount,
+  qrisSrc,
+}: {
+  bill: Pick<Bill, 'id' | 'payee' | 'updatedAt'>;
+  amount: number;
+  qrisSrc?: string;
+}) {
   const { bank, number, holder, name, hasQris } = bill.payee;
-  const qris = hasQris ? api.qrisUrl(bill.id, bill.updatedAt) : null;
+  const qris = hasQris ? (qrisSrc ?? api.qrisUrl(bill.id, bill.updatedAt)) : null;
   return (
     <div className="payinfo">
       <div className="payinfo__amount">

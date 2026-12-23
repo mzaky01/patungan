@@ -1535,3 +1535,290 @@ label.pick__main {
   border-top: 1px dashed var(--line);
   font-weight: 800;
 }
+
+.mode--kas {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.page--kas {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kas-main,
+.kas-side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.ledger {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.ledger > div {
+  padding: 10px 12px;
+}
+
+.ledger dt {
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.ledger dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.ledger > .ledger__cash {
+  grid-column: 1 / -1;
+  border-bottom: 1px dashed var(--line);
+}
+
+.ledger__cash dd {
+  font-size: 2rem;
+  font-weight: 500;
+}
+
+.kas-member {
+  display: grid;
+  gap: 8px;
+  padding: 12px 2px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.kas-member::-webkit-details-marker {
+  display: none;
+}
+
+.kas-member--static {
+  cursor: default;
+}
+
+.kas-member__top,
+.outcome__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+
+.kas-member__state {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.months {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.month {
+  padding: 2px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.month--lunas {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.month--muka {
+  border-color: var(--ok);
+  border-style: dashed;
+  color: var(--ok);
+}
+
+.month--telat {
+  background: var(--err-bg);
+  color: var(--err);
+}
+
+.month--belum {
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+
+.months__more {
+  align-self: center;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pay-form,
+.expense-form {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.expense-form .upload__plus {
+  background: var(--card);
+}
+
+a.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.history-list,
+.expenses,
+.outcome {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.history-list li > span:first-child {
+  flex: 1;
+}
+
+.expenses li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.expenses li:last-child,
+.outcome li:last-child {
+  border-bottom: 0;
+}
+
+.expenses__photo {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+
+.expenses__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.expenses__photo--none {
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.expenses__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.expenses__text small {
+  color: var(--ink-3);
+}
+
+.outcome li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.outcome__result {
+  font-weight: 800;
+}
+
+.add-member {
+  display: grid;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .modes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .modes .mode {
+    align-content: start;
+  }
+
+  .ledger {
+    grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr));
+    align-items: center;
+  }
+
+  .ledger > .ledger__cash {
+    grid-column: auto;
+    border-right: 1px dashed var(--line);
+    border-bottom: 0;
+  }
+
+  .add-member {
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+  }
+}
+
+@media (min-width: 960px) {
+  .layout:has(.page--kas),
+  body:has(.page--kas) .top,
+  body:has(.page--kas) .foot {
+    max-width: 1120px;
+  }
+
+  .page--kas {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .page--kas > .page__head,
+  .page--kas > .ledger,
+  .page--kas > .kas-alert {
+    grid-column: 1 / -1;
+  }
+
+  .kas-side .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}

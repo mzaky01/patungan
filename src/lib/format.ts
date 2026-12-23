@@ -27,3 +27,14 @@ const timeFmt = new Intl.DateTimeFormat('id-ID', {
 export const formatDate = (iso: string): string => dateFmt.format(new Date(`${iso}T12:00:00+07:00`));
 
 export const formatDateTime = (iso: string): string => `${timeFmt.format(new Date(iso))} WIB`;
+
+const monthFmt = (month: 'short' | 'long', year?: 'numeric') =>
+  new Intl.DateTimeFormat('id-ID', { month, year, timeZone: 'Asia/Jakarta' });
+const monthLong = monthFmt('long', 'numeric');
+const monthShort = monthFmt('short');
+
+const monthDate = (month: string) => new Date(`${month}-15T12:00:00+07:00`);
+
+export const formatMonth = (month: string): string => monthLong.format(monthDate(month));
+
+export const formatMonthShort = (month: string): string => monthShort.format(monthDate(month));
