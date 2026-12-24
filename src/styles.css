@@ -1621,6 +1621,10 @@ label.pick__main {
   font-size: 0.8125rem;
 }
 
+.kas-member__state.hl {
+  color: var(--err);
+}
+
 .months {
   display: flex;
   flex-wrap: wrap;
